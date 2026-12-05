@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+.DS_Store
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+snapshot_*.png
+snapshot_*.jpg

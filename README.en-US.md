@@ -4,6 +4,8 @@
 
 [English](README.en-US.md) · [简体中文](README.md)
 
+Current development version: **v1.2.0**
+
 <p align="center">
   <a href="https://github.com/aaron888hacker/-yolov8-/stargazers"><img src="https://img.shields.io/github/stars/aaron888hacker/-yolov8-?style=flat-square&logo=github" alt="Stars"/></a>
   <a href="https://github.com/aaron888hacker/-yolov8-/releases/latest"><img src="https://img.shields.io/github/v/release/aaron888hacker/-yolov8-?style=flat-square" alt="Latest release"/></a>
@@ -12,9 +14,9 @@
   <a href="https://github.com/aaron888hacker/-yolov8-/actions/workflows/daily-check.yml"><img src="https://github.com/aaron888hacker/-yolov8-/actions/workflows/daily-check.yml/badge.svg" alt="Code check"/></a>
 </p>
 
-<p align="center"><strong>Out-of-the-box YOLOv8-Pose posture GUI</strong><br/>Detects 17 keypoints from images or a live camera and labels normal sitting, head bowing, slouching, and left/right tilt</p>
+<p align="center"><strong>Out-of-the-box YOLOv8-Pose posture GUI</strong><br/>Detects 17 keypoints from images, videos, or a live camera and labels normal sitting, head bowing, slouching, and left/right tilt</p>
 
-> **Why star it?** No training and no GPU required — install the dependencies and run. Angle math, skeleton drawing, multi-person handling, and Chinese labels are all packaged in `src/main.py`. If it saves you a day of environment setup and threshold tuning, a star is the best way to say thanks.
+> **Why star it?** No training and no GPU required — install the dependencies and run. Angle math, skeleton drawing, multi-person handling, and Chinese labels live in `src/pose_logic.py` and `src/main.py`, with unit tests. If it saves you a day of environment setup and threshold tuning, a star is the best way to say thanks.
 
 ## ⚡ Quick Start
 
@@ -23,11 +25,11 @@ pip install -r requirements.txt
 python src/main.py
 ```
 
-> Python 3.8+. Run from the repository root so `yolov8n-pose.pt` and `times.ttf` resolve.
+> Python 3.8+. The model and fonts are resolved relative to the repository root, so you can launch from any working directory.
 
 ![Interface preview](interface.png)
 
-> During actual runtime, keypoints, skeletons, and posture labels for each person will be displayed.
+> Interface illustration (older layout). v1.2.0 uses a two-column layout; the running app is authoritative.
 
 ---
 
@@ -40,8 +42,8 @@ python src/main.py
   - Head bowing (neck bending angle)
   - Slouching/Hunchback (torso forward tilt angle)
   - Left tilt / Right tilt (shoulder height difference)
-- 🖥️ **User-friendly GUI**: Tkinter interface with real-time adjustable confidence, IoU, and pose judgment thresholds
-- 🚀 **Real-time Performance**: Runs smoothly in camera mode (30fps+)
+- 🖥️ **User-friendly GUI**: two-column layout with live threshold values, FPS, inference time, person count, and snapshot export
+- 🚀 **Real-time Performance**: videos play at their native frame rate; camera mode is frame-rate limited
 - 👥 **Multi-person Detection**: Supports simultaneous recognition and annotation of multiple humans in the frame
 
 ---
@@ -107,23 +109,23 @@ python src/main.py
 ## ⚙️ Configuration & Customization
 
 ### Change Default Model
-Modify `self.model_path` in `YOLOv8Pose.__init__`:
+Modify `DEFAULT_MODEL` near the top of `src/main.py`:
 ```python
-self.model_path = 'yolov8m-pose.pt'   # Use medium model to improve accuracy
+DEFAULT_MODEL = ROOT / 'yolov8m-pose.pt'   # Use medium model to improve accuracy
 ```
 
 ### Improve Small Object Detection
-Increase the `imgsz` parameter in `YOLOv8Pose.process_frame`:
+Increase `imgsz` in `model.predict` inside `YOLOv8Pose.process_frame` (`src/main.py`):
 ```python
 results = self.model.predict(..., imgsz=1280)  # Default is 640
 ```
 > Note: Higher resolution will increase GPU/CPU load.
 
 ### Add New Pose Categories
-Modify the decision logic in `YOLOv8Pose.analyze_sitting_pose`, or extend the return values of `determine_pose`.
+Modify `analyze_pose` / `determine_base_pose` in `src/pose_logic.py`, and update `tests/test_pose_logic.py`.
 
 ### Enable Chinese Labels
-Change the `fine_pose` string to Chinese (e.g., `'低头'`), and ensure a Chinese-supporting font is used (e.g., `times.ttf`). In `process_frame`, you can replace `cv2.putText` with PIL drawing (refer to code comments).
+Labels are already drawn with PIL and the bundled CJK fonts; no extra configuration is required. If a font is missing, the app falls back to a system font or Pillow's default font.
 
 ---
 
@@ -131,14 +133,19 @@ Change the `fine_pose` string to Chinese (e.g., `'低头'`), and ensure a Chines
 
 ```
 .
-├── src/main.py            # Main program (GUI + pose estimation core)
+├── src/
+│   ├── main.py            # GUI, model wrapper, drawing
+│   ├── pose_logic.py      # Pure pose/angle logic (unit-testable)
+│   └── __init__.py
+├── tests/
+│   └── test_pose_logic.py # Angle/posture unit tests
 ├── debug_pose.py          # Pose feature debugging script
 ├── yolov8n-pose.pt        # Pre-trained model
-├── requirements.txt       # Dependency list (Python 3.8+)
+├── requirements.txt       # Dependencies (with upper bounds)
 ├── times.ttf / STSONG.TTF # CJK fonts
 ├── res.json               # Sample detection output
 ├── docs/index.html        # GitHub Pages landing page
-├── .github/workflows/     # Daily syntax and lint checks
+├── .github/workflows/     # Syntax checks + unit tests
 ├── README.md              # Chinese README
 └── README.en-US.md        # English README (this file)
 ```
@@ -163,10 +170,22 @@ Change the `fine_pose` string to Chinese (e.g., `'低头'`), and ensure a Chines
 
 ---
 
+## 🧪 Running Tests
+
+```bash
+python -m unittest discover -s tests -v
+# or
+pytest -q
+```
+
+The tests only use the standard library; no model or camera is required.
+
+---
+
 ## 🧪 Test Environment
 
-- OS: Windows 10/11, Ubuntu 20.04
-- Python: 3.11.4
+- OS: Windows 10/11, macOS 13+, Ubuntu 20.04
+- Python: 3.10 / 3.11
 - GPU: NVIDIA RTX 3060 (Optional, runs on CPU as well)
 - Camera: Standard USB camera / Laptop built-in camera
 
@@ -200,6 +219,22 @@ This project is licensed under the [MIT License](LICENSE).
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aaron888hacker/-yolov8-&type=date&legend=top-left" />
  </picture>
 </a>
+
+## 📝 Changelog
+
+### v1.2.0
+
+- Added video-file input (images, videos, and cameras are all supported)
+- Fixed upright sitting/standing being mislabeled as slouching or head bowing (angles are now measured from the vertical axis)
+- Fixed left/right tilt labels being reversed relative to the shoulder-height difference
+- Extended confidence checks to ears, shoulders, and hips to reduce false labels
+- Redesigned the GUI: two-column layout, live threshold values, FPS/inference time/person count, snapshot export
+- Camera/video worker now communicates through a queue instead of touching Tk variables off-thread
+- Image loading supports non-ASCII paths and EXIF orientation
+- Model/font paths resolve relative to the repository root, so the app works from any working directory
+- Added dependency upper bounds, unit tests, and CI coverage
+
+---
 
 ## 🔗 Related Projects
 

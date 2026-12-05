@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · [English](README.en-US.md)
 
+当前开发版：**v1.2.0**
+
 <p align="center">
   <a href="https://github.com/aaron888hacker/-yolov8-/stargazers"><img src="https://img.shields.io/github/stars/aaron888hacker/-yolov8-?style=flat-square&logo=github" alt="Stars"/></a>
   <a href="https://github.com/aaron888hacker/-yolov8-/releases/latest"><img src="https://img.shields.io/github/v/release/aaron888hacker/-yolov8-?style=flat-square" alt="Latest release"/></a>
@@ -10,9 +12,9 @@
   <a href="https://github.com/aaron888hacker/-yolov8-/actions/workflows/daily-check.yml"><img src="https://github.com/aaron888hacker/-yolov8-/actions/workflows/daily-check.yml/badge.svg" alt="Code check"/></a>
 </p>
 
-<p align="center"><strong>开箱即用的 YOLOv8-Pose 坐姿识别 GUI</strong><br/>图片 / 摄像头实时检测 17 个关键点，自动判断正常坐姿、低头、驼背、左右侧倾</p>
+<p align="center"><strong>开箱即用的 YOLOv8-Pose 坐姿识别 GUI</strong><br/>图片 / 视频 / 摄像头实时检测 17 个关键点，自动判断正常坐姿、低头、驼背、左右侧倾</p>
 
-> **为什么值得 Star？** 不需要训练、不需要 GPU，装完依赖就能跑；角度计算、骨架绘制、多人检测、中文标签都封装在 `src/main.py` 里。如果它帮你省下了搭环境和调阈值的时间，点个 Star 就是最好的支持。
+> **为什么值得 Star？** 不需要训练、不需要 GPU，装完依赖就能跑；角度计算、骨架绘制、多人检测、中文标签分别封装在 `src/pose_logic.py` 与 `src/main.py` 里，并附带单元测试。如果它帮你省下了搭环境和调阈值的时间，点个 Star 就是最好的支持。
 
 ## ⚡ 快速开始
 
@@ -21,11 +23,11 @@ pip install -r requirements.txt
 python src/main.py
 ```
 
-> Python 3.8+。请在仓库根目录运行，确保 `yolov8n-pose.pt` 与 `times.ttf` 的相对路径有效。
+> Python 3.8+。模型与字体会自动按仓库根目录解析，从任意工作目录启动也可以。
 
 ![界面预览](interface.png)
 
-> 实际运行时会显示每个人体的关键点、骨架和姿态标签。
+> 界面示意图（旧版布局）。v1.2.0 起改为分栏布局，实际界面以运行版本为准。
 
 ---
 
@@ -40,8 +42,8 @@ python src/main.py
   - 低头（颈部弯曲角度）
   - 驼背（躯干前倾角度）
   - 左侧斜 / 右侧斜（肩膀高度差）
-- 🖥️ **友好 GUI**：Tkinter 界面，可实时调节置信度、IOU、姿态判断阈值
-- 🚀 **实时性能**：摄像头模式下可流畅运行（30fps+）
+- 🖥️ **友好 GUI**：分栏布局，实时显示阈值数值、FPS、推理耗时与人数，支持保存截图
+- 🚀 **实时性能**：视频按原始帧率播放，摄像头模式做了帧率控制
 - 👥 **多人检测**：支持画面中多个人体同时识别与标注
 
 ---
@@ -107,23 +109,23 @@ python src/main.py
 ## ⚙️ 配置与自定义
 
 ### 修改默认模型
-在 `YOLOv8Pose.__init__` 中更改 `self.model_path`：
+在 `src/main.py` 顶部修改 `DEFAULT_MODEL`：
 ```python
-self.model_path = 'yolov8m-pose.pt'   # 改用 medium 模型提升精度
+DEFAULT_MODEL = ROOT / 'yolov8m-pose.pt'   # 改用 medium 模型提升精度
 ```
 
 ### 提高小目标检测能力
-在 `YOLOv8Pose.process_frame` 中增加 `imgsz` 参数：
+在 `src/main.py` 的 `YOLOv8Pose.process_frame` 中给 `model.predict` 增加 `imgsz` 参数：
 ```python
-results = self.model.predict(..., imgsz=1280)  # 默认640
+results = self.model.predict(..., imgsz=1280)  # 默认 640
 ```
 > 注意：更高的分辨率会增加 GPU/CPU 负载。
 
 ### 添加新的姿态类别
-修改 `YOLOv8Pose.analyze_sitting_pose` 的决策逻辑，或扩展 `determine_pose` 的返回值。
+修改 `src/pose_logic.py` 中的 `analyze_pose` / `determine_base_pose`，并同步更新 `tests/test_pose_logic.py`。
 
 ### 启用中文标签
-将 `fine_pose` 字符串改为中文（如 `'低头'`），并确保使用支持中文的字体（如 `times.ttf`）。在 `process_frame` 中可替换 `cv2.putText` 为 PIL 绘图（参考代码注释）。
+默认已使用 PIL + 仓库内中文字体绘制标签，无需额外配置。若字体缺失，会回退到系统字体或 Pillow 默认字体。
 
 ---
 
@@ -131,14 +133,19 @@ results = self.model.predict(..., imgsz=1280)  # 默认640
 
 ```
 .
-├── src/main.py            # 主程序（GUI + 姿态估计核心）
+├── src/
+│   ├── main.py            # GUI、模型封装、绘制
+│   ├── pose_logic.py      # 纯姿态角度逻辑（可单测）
+│   └── __init__.py
+├── tests/
+│   └── test_pose_logic.py # 角度/坐姿判断单元测试
 ├── debug_pose.py          # 姿态特征调试脚本
 ├── yolov8n-pose.pt        # 预训练模型
-├── requirements.txt       # 依赖列表（Python 3.8+）
+├── requirements.txt       # 依赖列表（带版本上限）
 ├── times.ttf / STSONG.TTF # 中文字体
 ├── res.json               # 单次检测结果示例
 ├── docs/index.html        # GitHub Pages 项目主页
-├── .github/workflows/     # 每日语法与静态检查
+├── .github/workflows/     # 语法检查 + 单元测试
 ├── README.md              # 中文说明（本文件）
 └── README.en-US.md        # English README
 ```
@@ -163,10 +170,22 @@ results = self.model.predict(..., imgsz=1280)  # 默认640
 
 ---
 
+## 🧪 运行测试
+
+```bash
+python -m unittest discover -s tests -v
+# 或
+pytest -q
+```
+
+测试只依赖标准库，不需要加载模型或摄像头。
+
+---
+
 ## 🧪 测试环境
 
-- OS: Windows 10/11, Ubuntu 20.04
-- Python: 3.11.4
+- OS: Windows 10/11, macOS 13+, Ubuntu 20.04
+- Python: 3.10 / 3.11
 - GPU: NVIDIA RTX 3060 (可选，CPU 也可运行)
 - 摄像头: 普通 USB 摄像头 / 笔记本内置摄像头
 
@@ -200,6 +219,22 @@ results = self.model.predict(..., imgsz=1280)  # 默认640
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aaron888hacker/-yolov8-&type=date&legend=top-left" />
  </picture>
 </a>
+
+## 📝 更新日志
+
+### v1.2.0
+
+- 新增视频文件输入，补齐图片 / 视频 / 摄像头三种输入源
+- 修复竖直站立或正坐被误判为驼背、低头的问题（角度改为相对竖直方向计算）
+- 修复左右侧倾标签与肩高差方向相反的问题
+- 关键点置信度检查扩展到耳、肩、髋，减少低质量关键点导致的误判
+- GUI 重做：分栏布局、实时阈值数值、FPS / 推理耗时 / 人数、截图保存
+- 摄像头/视频线程改为队列通信，修复跨线程访问 Tk 变量的问题
+- 图片读取支持中文路径与 EXIF 方向
+- 模型/字体路径改为相对仓库根目录，支持从任意工作目录启动
+- 依赖增加版本上限，新增单元测试并接入 CI
+
+---
 
 ## 🔗 相关项目
 
