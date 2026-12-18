@@ -4,7 +4,7 @@
 
 [English](README.en-US.md) · [简体中文](README.md)
 
-Current development version: **v1.2.0**
+Current development version: **v1.3.0**
 
 <p align="center">
   <a href="https://github.com/aaron888hacker/-yolov8-/stargazers"><img src="https://img.shields.io/github/stars/aaron888hacker/-yolov8-?style=flat-square&logo=github" alt="Stars"/></a>
@@ -29,7 +29,7 @@ python src/main.py
 
 ![Interface preview](interface.png)
 
-> Interface illustration (older layout). v1.2.0 uses a two-column layout; the running app is authoritative.
+> Interface illustration (older layout). The current version uses a dark dashboard layout with metric tiles and posture progress bars; the running app is authoritative.
 
 ---
 
@@ -42,7 +42,7 @@ python src/main.py
   - Head bowing (neck bending angle)
   - Slouching/Hunchback (torso forward tilt angle)
   - Left tilt / Right tilt (shoulder height difference)
-- 🖥️ **User-friendly GUI**: two-column layout with live threshold values, FPS, inference time, person count, and snapshot export
+- 🖥️ **Polished GUI**: dark dashboard with a two-column card layout, live person/posture/FPS/inference tiles, posture progress bars, custom rounded buttons and sliders, and snapshot export (Ctrl+S)
 - 🚀 **Real-time Performance**: videos play at their native frame rate; camera mode is frame-rate limited
 - 👥 **Multi-person Detection**: Supports simultaneous recognition and annotation of multiple humans in the frame
 
@@ -221,6 +221,17 @@ This project is licensed under the [MIT License](LICENSE).
 </a>
 
 ## 📝 Changelog
+
+### v1.3.0
+
+- Upgraded the GUI to a dark dashboard theme: rounded cards, hand-drawn pose-skeleton logo, and a model-status pill
+- Custom rounded buttons (hover/pressed/disabled), segmented device selector (Auto/CPU/GPU), and rounded sliders (colored progress, value badge, arrow-key nudging)
+- Top metric tiles for person count, posture state, FPS, and inference time
+- Threshold progress bars for neck/torso angles and shoulder tilt below the viewer, turning amber/red when exceeded
+- Improved annotations: translucent rounded boxes, outlined skeleton lines, layered keypoints, rounded Chinese labels
+- Scrollable sidebar so all settings remain reachable in small windows; long text auto-scales or truncates
+- Added Ctrl+S snapshot shortcut (also ⌘S on macOS)
+- Pose algorithm, model, and posture labels are unchanged
 
 ### v1.2.0
 
